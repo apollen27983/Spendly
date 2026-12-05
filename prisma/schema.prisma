@@ -12,6 +12,30 @@ enum TransactionType {
   EXPENSE
 }
 
+enum UserRole {
+  OWNER
+  GUEST
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique @db.VarChar(254)
+  passwordHash String    @db.VarChar(255)
+  role         UserRole  @default(GUEST)
+  createdAt    DateTime  @default(now())
+  sessions     Session[]
+}
+
+model Session {
+  tokenHash String   @id @db.Char(64)
+  userId    String
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
 model Transaction {
   id        String          @id @default(cuid())
   title     String          @db.VarChar(100)

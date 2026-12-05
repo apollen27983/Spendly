@@ -1,5 +1,9 @@
 import SpendlyApp from "@/components/SpendlyApp";
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth";
 
-export default function Home() {
-  return <SpendlyApp view="dashboard" />;
+export default async function Home() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/sign-in");
+  return <SpendlyApp view="dashboard" user={user} />;
 }

@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
+import { authorizeApiRequest } from "@/lib/auth";
 import { getPrisma } from "@/lib/prisma";
 import { transactionSchema } from "@/lib/transaction-validation";
 
 export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ id: string }> };
 
-export async function GET(_request: NextRequest, context: RouteContext) {
+export async function GET(request: NextRequest, context: RouteContext) {
+  const authorization = await authorizeApiRequest(request);
+  if (!authorization.ok) return authorization.response;
+
   const { id } = await context.params;
   try {
     const transaction = await getPrisma().transaction.findUnique({ where: { id } });
@@ -19,6 +23,9 @@ export async function GET(_request: NextRequest, context: RouteContext) {
 }
 
 export async function PUT(request: NextRequest, context: RouteContext) {
+  const authorization = await authorizeApiRequest(request, "OWNER");
+  if (!authorization.ok) return authorization.response;
+
   const { id } = await context.params;
   const body: unknown = await request.json().catch(() => null);
   const parsed = transactionSchema.safeParse(body);
@@ -45,7 +52,10 @@ export async function PUT(request: NextRequest, context: RouteContext) {
   }
 }
 
-export async function DELETE(_request: NextRequest, context: RouteContext) {
+export async function DELETE(request: NextRequest, context: RouteContext) {
+  const authorization = await authorizeApiRequest(request, "OWNER");
+  if (!authorization.ok) return authorization.response;
+
   const { id } = await context.params;
   try {
     await getPrisma().transaction.delete({ where: { id } });

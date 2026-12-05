@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
+import { authorizeApiRequest } from "@/lib/auth";
 import { getPrisma } from "@/lib/prisma";
 import { transactionSchema } from "@/lib/transaction-validation";
 
 export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
+  const authorization = await authorizeApiRequest(request);
+  if (!authorization.ok) return authorization.response;
+
   const searchParams = request.nextUrl.searchParams;
   const type = searchParams.get("type");
   const category = searchParams.get("category");
@@ -36,6 +40,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const authorization = await authorizeApiRequest(request, "OWNER");
+  if (!authorization.ok) return authorization.response;
+
   const body: unknown = await request.json().catch(() => null);
   const parsed = transactionSchema.safeParse(body);
   if (!parsed.success) {
